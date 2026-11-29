@@ -80,6 +80,34 @@ interface ReRobeSearchDrawerProps {
 
 const MAX_IMPORT_PER_RUN = 10;
 
+// ReRobe rate-limits our server, but allows browser requests (CORS *), so read the
+// public JSON here and let the backend normalize it. Undefined => backend fetches itself.
+async function fetchReRobeProductsInBrowser(): Promise<unknown[] | undefined> {
+  try {
+    const all: unknown[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await fetch(`https://rerobe.se/collections/women/products.json?limit=250&page=${page}`);
+      if (!res.ok) return all.length ? all : undefined;
+      const products = ((await res.json()).products as unknown[]) || [];
+      if (products.length === 0) break;
+      all.push(...products);
+    }
+    return all;
+  } catch {
+    return undefined;
+  }
+}
+
+async function fetchReRobeItemInBrowser(handle: string): Promise<unknown | undefined> {
+  try {
+    const res = await fetch(`https://rerobe.se/products/${encodeURIComponent(handle)}.json`);
+    if (!res.ok) return undefined;
+    return (await res.json()).product ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function ReRobeSearchDrawer({
   open,
   onOpenChange,
@@ -145,6 +173,7 @@ export function ReRobeSearchDrawer({
           body: {
             keywords: keywords.trim(),
             includeUnavailable,
+            products: await fetchReRobeProductsInBrowser(),
           },
         }
       );
@@ -206,7 +235,7 @@ export function ReRobeSearchDrawer({
     try {
       const { data, error } = await supabase.functions.invoke(
         "rerobe-item",
-        { body: { handle } }
+        { body: { handle, product: await fetchReRobeItemInBrowser(handle) } }
       );
       if (error) {
         console.error("rerobe-item error:", error);

@@ -178,7 +178,10 @@ Deno.serve(async (req) => {
     const includeUnavailable = body.includeUnavailable ?? true;
     const maxPages = Math.min((body.maxPages as number) ?? MAX_PAGES, MAX_PAGES);
 
-    const { products, pages } = await fetchAllProducts(maxPages);
+    // Prefer products fetched by the admin's browser: ReRobe's storefront rate-limits our server IPs.
+    const { products, pages } = Array.isArray(body.products)
+      ? { products: (body.products as ShopifyProduct[]).slice(0, PAGE_SIZE * MAX_PAGES), pages: 0 }
+      : await fetchAllProducts(maxPages);
     const normalized = products.map((p) => normalizeProduct(p));
 
     let filtered = normalized;

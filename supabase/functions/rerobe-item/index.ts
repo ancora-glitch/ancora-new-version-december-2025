@@ -123,12 +123,16 @@ Deno.serve(async (req) => {
     }
 
     const url = `${BASE_URL}/products/${handle}.json`;
+    let response: Response;
+    if (body.product) {
+      // Raw product fetched by the admin's browser (server IPs are rate-limited by ReRobe).
+      response = new Response(JSON.stringify({ product: body.product }), { status: 200 });
+    } else {
     console.info(`[ReRobeItem] Fetching: ${url}`);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
 
-    let response: Response;
     try {
       response = await fetch(url, {
         signal: controller.signal,
@@ -145,6 +149,7 @@ Deno.serve(async (req) => {
       throw fetchErr;
     } finally {
       clearTimeout(timeout);
+    }
     }
 
     if (response.status === 404) {
