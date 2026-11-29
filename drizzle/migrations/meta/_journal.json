@@ -8,6 +8,13 @@
       "when": 1795375133400,
       "tag": "0000_create_stadsmissionen_auto_import_config",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795980095219,
+      "tag": "0001_normalize_product_condition_very_good",
+      "breakpoints": true
     }
   ]
 }

@@ -15,3 +15,4 @@
 - [x] Expand Stadsmissionen bilingual material/color filters and read material tags alongside text; 10 regression tests passed.
 - [x] Save cotton and the approved additional colors, test the real auto-import and verify drafts in Products; 8 new drafts, no failures.
 - [x] ReRobe manual import (Shopify JSON, women collection, drafts)
+- [x] Normalize Very good to Excellent on product writes; corrected 49 existing products, 6 regression tests passed, trigger and signed-in Products editor verified.

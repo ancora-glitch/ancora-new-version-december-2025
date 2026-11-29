@@ -3,6 +3,11 @@ Version 1.8
 
 Changelog v1.8:
 
+### 2026-11-29 — Products: Very good normaliseras till Excellent
+- Product / Editorial Layer: skickvärdet `Very good` (oavsett versaler och omgivande blanksteg) sparas automatiskt som `Excellent` i `products.condition`, för alla partners och vid manuell redigering. Befintliga matchande produkter rättas också.
+- Databastrigger körs endast vid INSERT eller UPDATE OF condition; tillgänglighetsjobb som inte skriver condition påverkas inte. Originalfält, andra skickvärden, namn och texter bevaras. Edit Product använder samma regel i `src/lib/productEditorialFields.ts`.
+- Inga enum-, behörighets-, API- eller cronändringar: nattlig Tradera 03:00 UTC, delad kvoträknare och abortgräns <30 lämnas oförändrade.
+
 ### 2026-11-23 — Stadsmissionen: bredare urval och tvåspråkig ordlista
 - Import Layer: material- och färgfilter matchar svenska/engelska synonymer, inklusive virgin wool, cashmere, silk och cotton. Material hämtas från både material_text och API:ets material-taggar; saknade material gissas inte och ull får inte matcha bomull.
 - Bekräftat urval: samma fem märken; ull, kashmir, silke, bomull; svart, beige, brun, burgundy, naturvit, gräddvit, vit, grå, marinblå. Både material och färg måste fortfarande matcha.

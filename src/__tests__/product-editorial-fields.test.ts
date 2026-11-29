@@ -3,11 +3,19 @@ import { cleanProductName, cleanProductSize, englishCondition, englishMaterial, 
 
 describe("Product editorial fields", () => {
   it("translates Condition to English", () => {
-    expect(englishCondition("Gott skick")).toBe("Very good");
+    expect(englishCondition("Gott skick")).toBe("Excellent");
     expect(englishCondition("Mycket gott skick")).toBe("Excellent");
     expect(englishCondition("Nytt skick")).toBe("New");
     expect(englishCondition("Använt skick")).toBe("Used");
     expect(englishCondition("Excellent")).toBe("Excellent");
+  });
+  it("normalizes Very good to Excellent without changing other conditions", () => {
+    expect(englishCondition("Very good")).toBe("Excellent");
+    expect(englishCondition("Very Good")).toBe("Excellent");
+    expect(englishCondition("  VERY GOOD  ")).toBe("Excellent");
+    expect(englishCondition("Good")).toBe("Good");
+    expect(englishCondition("Fair")).toBe("Fair");
+    expect(englishCondition(null)).toBe("");
   });
   it("translates material while retaining composition percentages", () => {
     expect(englishMaterial("100% Merinoull")).toBe("100% merino wool");

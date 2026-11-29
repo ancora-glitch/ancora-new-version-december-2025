@@ -1,4 +1,5 @@
 # Architecture rules
+- Normalize the editorial condition alias on product INSERT or UPDATE OF condition via a database trigger and the shared editor helper, so every importer is covered without touching originals or availability-only updates.
 - Keep deterministic editorial attribute/name/size normalization in `src/lib/productEditorialFields.ts`, shared by the product editor and Stadsmissionen adapter, so imports and manual saves follow the same rules without new external calls.
 - Keep Stadsmissionen shop alias generation in `src/lib/stadsmissionenShopUrl.ts`, used by manual import and duplicate checks; mirror it in `supabase/functions/stadsmissionen-auto-import/rules.ts` for the scheduled runner and keep both regression tests in sync, because Edge Functions cannot deploy imports from `src/`.
 - Keep Stadsmissionen scheduled and manual auto-import in `supabase/functions/stadsmissionen-auto-import`, configured only through the admin-only `stadsmissionen_auto_import_configs` table; every run creates drafts only and must preserve the existing nightly availability jobs.

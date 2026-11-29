@@ -41,7 +41,8 @@ function initialCapital(value: string): string {
 
 export function englishCondition(value: string | null | undefined): string {
   const trimmed = value?.trim() ?? "";
-  return conditions[trimmed.toLowerCase()] ?? trimmed;
+  const translated = conditions[trimmed.toLowerCase()] ?? trimmed;
+  return translated.toLowerCase() === "very good" ? "Excellent" : translated;
 }
 
 export function englishMaterial(value: string | null | undefined): string {
