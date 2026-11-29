@@ -6,6 +6,7 @@ import { SellpySearchDrawer } from "./SellpySearchDrawer";
 import { PureEffectSearchDrawer } from "./PureEffectSearchDrawer";
 import { ReDesignedBySearchDrawer } from "./ReDesignedBySearchDrawer";
 import { StadsmissionenSearchDrawer } from "./StadsmissionenSearchDrawer";
+import { ReRobeSearchDrawer } from "./ReRobeSearchDrawer";
 import { StadsmissionenAutoImport } from "./StadsmissionenAutoImport";
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
@@ -18,6 +19,7 @@ export function ImportsTab() {
   const [showPureEffectDrawer, setShowPureEffectDrawer] = useState(false);
   const [showReDesignedByDrawer, setShowReDesignedByDrawer] = useState(false);
   const [showStadsmissionenDrawer, setShowStadsmissionenDrawer] = useState(false);
+  const [showReRobeDrawer, setShowReRobeDrawer] = useState(false);
 
 
   return (
@@ -57,6 +59,10 @@ export function ImportsTab() {
               <Search className="w-4 h-4 mr-2" />
               Search Stadsmissionen
             </Button>
+            <Button variant="outline" onClick={() => setShowReRobeDrawer(true)}>
+              <Search className="w-4 h-4 mr-2" />
+              Search ReRobe
+            </Button>
           </div>
         </div>
       </div>
@@ -91,6 +97,11 @@ export function ImportsTab() {
       <ReDesignedBySearchDrawer
         open={showReDesignedByDrawer}
         onOpenChange={setShowReDesignedByDrawer}
+        onImported={() => {}}
+      />
+      <ReRobeSearchDrawer
+        open={showReRobeDrawer}
+        onOpenChange={setShowReRobeDrawer}
         onImported={() => {}}
       />
       <StadsmissionenSearchDrawer

@@ -474,6 +474,7 @@ const ProductDetail = () => {
                     wornvintage: "Worn Vintage",
                     sellpy: "Sellpy",
                     stadsmissionen: "Stadsmissionen",
+                    rerobe: "ReRobe",
                     manual: "Manual",
                     redesignedby: "AddNewDesign",
                   };

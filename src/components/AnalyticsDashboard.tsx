@@ -24,7 +24,8 @@ type SourceFilter =
   | "pure_effect"
   | "redesignedby"
   | "wornvintage"
-  | "stadsmissionen";
+  | "stadsmissionen"
+  | "rerobe";
 
 const SOURCE_LABELS: Record<SourceFilter, string> = {
   all: "All Sources",
@@ -34,6 +35,7 @@ const SOURCE_LABELS: Record<SourceFilter, string> = {
   redesignedby: "ReDesignedBy",
   wornvintage: "Worn Vintage",
   stadsmissionen: "Stadsmissionen",
+  rerobe: "ReRobe",
 };
 
 interface TopProduct {
@@ -520,6 +522,7 @@ export const AnalyticsDashboard = () => {
                   "redesignedby",
                   "wornvintage",
                   "stadsmissionen",
+                  "rerobe",
                 ] as SourceFilter[]
               ).map((source) => (
                 <Button
