@@ -78,3 +78,43 @@ export function normalizeSneakershyllan(raw: ShopifyProduct) {
     tags: p.tags,
   };
 }
+
+// Convert the storefront /products/<handle>.js payload (has per-variant availability,
+// prices in öre) into the products.json shape the normalizer expects.
+// deno-lint-ignore no-explicit-any
+export function fromStorefrontJs(js: any): ShopifyProduct {
+  const abs = (u: string) => (u.startsWith("//") ? `https:${u}` : u);
+  return {
+    id: js.id,
+    title: js.title,
+    handle: js.handle,
+    body_html: js.description ?? null,
+    vendor: js.vendor,
+    product_type: js.type ?? "",
+    tags: js.tags ?? [],
+    // deno-lint-ignore no-explicit-any
+    variants: (js.variants ?? []).map((v: any) => ({
+      option1: v.option1, option2: v.option2, option3: v.option3,
+      available: v.available === true,
+      price: (Number(v.price) / 100).toFixed(2),
+    })),
+    images: (js.images ?? []).map((src: string, i: number) => ({ src: abs(src), position: i + 1 })),
+    // deno-lint-ignore no-explicit-any
+    options: (js.options ?? []).map((o: any) => ({ name: o.name, position: o.position })),
+  };
+}
+
+export async function fetchSneakershyllanProduct(handle: string): Promise<ShopifyProduct | null> {
+  const res = await fetch(`https://sneakershyllan.se/sv/products/${handle}.js`, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (compatible; Ancora-Import/1.0; +https://ancoraedit.com)",
+      Cookie: "localization=SE; cart_currency=SEK",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    await res.body?.cancel();
+    return null;
+  }
+  return fromStorefrontJs(await res.json());
+}

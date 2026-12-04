@@ -80,6 +80,42 @@ interface SneakershyllanSearchDrawerProps {
 
 const MAX_IMPORT_PER_RUN = 10;
 
+// Sneakershyllan rate-limits our server on listing endpoints but allows browser requests
+// (CORS *), so read the public JSON here and let the backend normalize it.
+// Undefined => backend fetches itself.
+async function fetchSneakershyllanProductsInBrowser(keywords: string): Promise<unknown[] | undefined> {
+  const words = keywords.toLowerCase().split(/\s+/).filter(Boolean);
+  type Raw = { title?: string; vendor?: string; product_type?: string; tags?: string[] };
+  const matches = (p: Raw) => {
+    const text = `${p.title ?? ""} ${p.vendor ?? ""} ${p.product_type ?? ""} ${(p.tags ?? []).join(" ")}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  };
+  try {
+    const all: unknown[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const res = await fetch(`https://sneakershyllan.se/sv/collections/shop-all/products.json?limit=250&page=${page}`);
+      if (!res.ok) return all.length ? all : undefined;
+      const products = ((await res.json()).products as Raw[]) || [];
+      // Filter here so only matching products are sent to the backend (keeps the request small).
+      all.push(...products.filter(matches));
+      if (products.length < 250) break;
+    }
+    return all;
+  } catch {
+    return undefined;
+  }
+}
+
+async function fetchSneakershyllanItemInBrowser(handle: string): Promise<unknown | undefined> {
+  try {
+    const res = await fetch(`https://sneakershyllan.se/sv/products/${encodeURIComponent(handle)}.js`);
+    if (!res.ok) return undefined;
+    return await res.json();
+  } catch {
+    return undefined;
+  }
+}
+
 export function SneakershyllanSearchDrawer({
   open,
   onOpenChange,
@@ -145,6 +181,7 @@ export function SneakershyllanSearchDrawer({
           body: {
             keywords: keywords.trim(),
             includeUnavailable,
+            products: await fetchSneakershyllanProductsInBrowser(keywords.trim()),
           },
         }
       );
@@ -204,10 +241,13 @@ export function SneakershyllanSearchDrawer({
     handle: string
   ): Promise<SneakershyllanItemDetail | null> => {
     try {
-      const { data, error } = await supabase.functions.invoke(
-        "sneakershyllan-item",
-        { body: { handle } }
-      );
+      // Server lookup first: it pins the Swedish market so the price is always SEK.
+      let { data, error } = await supabase.functions.invoke("sneakershyllan-item", { body: { handle } });
+      if (error || !data?.item) {
+        ({ data, error } = await supabase.functions.invoke("sneakershyllan-item", {
+          body: { handle, product: await fetchSneakershyllanItemInBrowser(handle) },
+        }));
+      }
       if (error) {
         console.error("sneakershyllan-item error:", error);
         return null;
@@ -453,7 +493,7 @@ export function SneakershyllanSearchDrawer({
             Search Sneakershyllan
           </SheetTitle>
           <SheetDescription>
-            Browse Sneakershyllan women's collection and import items as draft products.
+            Browse Sneakershyllan's shop-all collection and import items as draft products.
           </SheetDescription>
         </SheetHeader>
 
@@ -472,7 +512,7 @@ export function SneakershyllanSearchDrawer({
                   id="rr-keywords"
                   value={keywords}
                   onChange={(e) => setKeywords(e.target.value)}
-                  placeholder="silk dress, wool coat..."
+                  placeholder="Nike, Stussy, Air Jordan..."
                   className="flex-1"
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 />
