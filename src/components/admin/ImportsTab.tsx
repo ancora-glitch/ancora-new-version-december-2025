@@ -7,6 +7,7 @@ import { PureEffectSearchDrawer } from "./PureEffectSearchDrawer";
 import { ReDesignedBySearchDrawer } from "./ReDesignedBySearchDrawer";
 import { StadsmissionenSearchDrawer } from "./StadsmissionenSearchDrawer";
 import { ReRobeSearchDrawer } from "./ReRobeSearchDrawer";
+import { SneakershyllanSearchDrawer } from "./SneakershyllanSearchDrawer";
 import { StadsmissionenAutoImport } from "./StadsmissionenAutoImport";
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
@@ -20,6 +21,7 @@ export function ImportsTab() {
   const [showReDesignedByDrawer, setShowReDesignedByDrawer] = useState(false);
   const [showStadsmissionenDrawer, setShowStadsmissionenDrawer] = useState(false);
   const [showReRobeDrawer, setShowReRobeDrawer] = useState(false);
+  const [showSneakershyllanDrawer, setShowSneakershyllanDrawer] = useState(false);
 
 
   return (
@@ -63,6 +65,10 @@ export function ImportsTab() {
               <Search className="w-4 h-4 mr-2" />
               Search ReRobe
             </Button>
+            <Button variant="outline" onClick={() => setShowSneakershyllanDrawer(true)}>
+              <Search className="w-4 h-4 mr-2" />
+              Search Sneakershyllan
+            </Button>
           </div>
         </div>
       </div>
@@ -102,6 +108,11 @@ export function ImportsTab() {
       <ReRobeSearchDrawer
         open={showReRobeDrawer}
         onOpenChange={setShowReRobeDrawer}
+        onImported={() => {}}
+      />
+      <SneakershyllanSearchDrawer
+        open={showSneakershyllanDrawer}
+        onOpenChange={setShowSneakershyllanDrawer}
         onImported={() => {}}
       />
       <StadsmissionenSearchDrawer

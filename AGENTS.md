@@ -6,3 +6,4 @@
 - Keep bilingual auto-import filter aliases and material text/tag extraction in the runner's tested rules module, so both manual and scheduled runs use identical deterministic matching without additional API calls.- Keep ReRobe as a manual, admin-triggered import via public Shopify JSON (`rerobe-search`/`rerobe-item`); no cron, because partner granted access without an API key.
 
 - ReRobe storefront rate-limits backend IPs; the admin browser fetches the public JSON (CORS *) and posts raw products to `rerobe-search`/`rerobe-item` for normalization, with server fetch as fallback.
+- Keep Sneakershyllan as a manual, admin-triggered import via public Shopify JSON (`sneakershyllan-search`/`sneakershyllan-item`, shared normalizer in `supabase/functions/_shared/sneakershyllan.ts`); no cron, because there is no API key and size/condition come from variant options.

@@ -3518,3 +3518,5 @@ Ej åtgärdat, kräver eget beslut:
 
 ### 2026-11-29 — ReRobe import
 Manual ReRobe import (women collection, public Shopify JSON, no API key). Drafts only, max 10 per run, marketplace `rerobe`. No cron, no quota impact.
+
+- 2026-12-04 — Sneakershyllan: manual admin import (Search Sneakershyllan in Imports) via public Shopify JSON, drafts only, max 10 per run, no cron, no quota usage. Size/condition from variant options; "Very good" → "Excellent".

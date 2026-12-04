@@ -475,6 +475,7 @@ const ProductDetail = () => {
                     sellpy: "Sellpy",
                     stadsmissionen: "Stadsmissionen",
                     rerobe: "ReRobe",
+                    sneakershyllan: "Sneakershyllan",
                     manual: "Manual",
                     redesignedby: "AddNewDesign",
                   };
