@@ -1,3 +1,4 @@
+- [x] Prefer RSS enclosures and verify all 20 existing newsletter covers on Stories.
 - [x] Normalize Edit Product attributes, name and size; preserve originals and links.
 - [x] Apply the correction to new Stadsmissionen imports.
 - [x] Run regression tests and verify the signed-in editor (saved and reopened a real Stadsmissionen draft).

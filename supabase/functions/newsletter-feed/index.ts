@@ -1,4 +1,5 @@
 import { XMLParser } from "https://esm.sh/fast-xml-parser@4.5.0";
+import { thumbnail } from "./thumbnail.ts";
 
 const FEED_URL = "https://theancoraedit.substack.com/feed";
 const DEFAULT_LIMIT = 6;
@@ -22,15 +23,6 @@ interface NewsletterPost {
   url: string;
   image: string | null;
   publishedAt: string | null;
-}
-
-// Substack post bodies start with the masthead banner, so prefer the SECOND
-// image; fall back to the only image when there is just one.
-function bodyImageFromHtml(html: string | undefined): string | null {
-  if (!html) return null;
-  const matches = [...html.matchAll(/<img[^>]+src="([^"]+)"/gi)].map((m) => m[1]);
-  if (matches.length === 0) return null;
-  return matches[1] ?? matches[0];
 }
 
 function stripHtml(html: string | undefined): string {
@@ -91,7 +83,7 @@ Deno.serve(async (req) => {
         item?.["content:encoded"]?.__cdata ?? item?.["content:encoded"];
       const description: string = item?.description?.__cdata ?? item?.description ?? "";
 
-      const image = bodyImageFromHtml(contentHtml) ?? item?.enclosure?.["@_url"] ?? null;
+      const image = thumbnail(item?.enclosure, contentHtml);
 
       return {
         title: item?.title?.__cdata ?? item?.title ?? "",
