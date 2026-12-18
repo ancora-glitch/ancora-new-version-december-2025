@@ -1274,6 +1274,16 @@ export type Database = {
     }
     Functions: {
       check_cron_job_exists: { Args: { p_job_name: string }; Returns: boolean }
+      get_admin_analytics_summary: {
+        Args: {
+          p_chart_end?: string
+          p_chart_start?: string
+          p_end?: string
+          p_source?: string
+          p_start?: string
+        }
+        Returns: Json
+      }
       get_product_popularity: {
         Args: { rolling_days?: number }
         Returns: {

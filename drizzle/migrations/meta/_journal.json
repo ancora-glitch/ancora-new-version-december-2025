@@ -15,6 +15,13 @@
       "when": 1795980095219,
       "tag": "0001_normalize_product_condition_very_good",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797603749158,
+      "tag": "0002_complete_admin_analytics_summary",
+      "breakpoints": true
     }
   ]
 }

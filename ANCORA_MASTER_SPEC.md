@@ -3,6 +3,11 @@ Version 1.8
 
 Changelog v1.8:
 
+### 2026-12-18 — Statistics: kompletta summeringar utan radgräns
+- F-21: summera produktklick, Purchase Intent, Top Products, Top Categories, populära sidor och trendserier i en security-invoker-funktion över samtliga matchande rader. Källan kopplas direkt via products.marketplace, utan en kapad produktlista.
+- Page Views och Unique Visitors förblir globala; unika besökare och botgräns 200 behåller befintliga regler. Alla datum- och källfilter samt felhantering täcks av verifieringen.
+- Inga ändringar av insamlade händelser, produktinnehåll, enums, externa API-anrop, delad Tradera-kvot, nattlig cron 03:00 UTC eller abortgräns <30. Befintlig admin-only läsåtkomst bevaras via RLS.
+
 ### 2026-12-03 — Podcastlänkar borttagna
 - Presentation: podcast-ikonen och Spotify-länken tas bort från den gemensamma sidfoten (`src/components/Footer.tsx`). Instagram, Substack och övrig navigation bevaras.
 - Ingen ändring av produkter, enums, API-anrop, kvoträknare eller bakgrundsjobb; nattlig Tradera 03:00 UTC och abortgräns <30 är oförändrade.
@@ -3141,7 +3146,7 @@ Source filter:
 All Sources | Tradera | eBay | VintageSphere | Pure Effect | Worn Vintage | Sellpy
 Product Clicks, Purchase Intent, Intent Rate, trend chart, and Top Products are filtered by selected source.
 Page Views and Unique Visitors remain global (not source-specific), consistent across all filters.
-matchesSource helper compares sourceFilter against product.marketplace dynamically — new partners require only type + UI label additions.
+The security-invoker get_admin_analytics_summary RPC joins event product IDs to products.marketplace and aggregates all matching rows in SQL, without Data API row truncation. New partners require only type + UI label additions. Missing product IDs do not match a selected source. Errors must be shown rather than reported as zero.
 
 F-22 Inline product embeds in Stories
 Owner: Stories editor + StoryBody renderer

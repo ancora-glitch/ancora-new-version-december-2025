@@ -1,3 +1,5 @@
+- [x] Replace capped Statistics reads with complete, RLS-preserving SQL aggregates.
+- [x] Verify all sources/date ranges, access rules, regression tests and the signed-in Statistics screen (383 Stadsmissionen clicks / 10 Buy Now; all nine sources match full raw reads).
 - [x] Prefer RSS enclosures and verify all 20 existing newsletter covers on Stories.
 - [x] Normalize Edit Product attributes, name and size; preserve originals and links.
 - [x] Apply the correction to new Stadsmissionen imports.

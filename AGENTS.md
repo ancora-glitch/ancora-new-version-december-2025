@@ -1,4 +1,5 @@
 # Architecture rules
+- Aggregate Statistics in the security-invoker `get_admin_analytics_summary` RPC, joining sources in SQL and preserving global visitor/page metrics, so Data API row limits cannot silently truncate reports.
 - Resolve newsletter covers in `newsletter-feed/thumbnail.ts` at feed read time so both Stories and the homepage refresh without stored copies.
 - Normalize the editorial condition alias on product INSERT or UPDATE OF condition via a database trigger and the shared editor helper, so every importer is covered without touching originals or availability-only updates.
 - Keep deterministic editorial attribute/name/size normalization in `src/lib/productEditorialFields.ts`, shared by the product editor and Stadsmissionen adapter, so imports and manual saves follow the same rules without new external calls.
