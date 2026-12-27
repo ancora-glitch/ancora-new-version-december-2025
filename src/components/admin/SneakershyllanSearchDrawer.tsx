@@ -26,8 +26,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { parseListingFields } from "@/lib/listingParser";
-import { translateImport } from "@/lib/translateImport";
+import { buildSneakershyllanImportInput, fetchSneakershyllanProductsInBrowser } from "@/lib/sneakershyllanImport";
 
 interface SneakershyllanItem {
   external_id: string;
@@ -79,42 +78,6 @@ interface SneakershyllanSearchDrawerProps {
 }
 
 const MAX_IMPORT_PER_RUN = 10;
-
-// Sneakershyllan rate-limits our server on listing endpoints but allows browser requests
-// (CORS *), so read the public JSON here and let the backend normalize it.
-// Undefined => backend fetches itself.
-async function fetchSneakershyllanProductsInBrowser(keywords: string): Promise<unknown[] | undefined> {
-  const words = keywords.toLowerCase().split(/\s+/).filter(Boolean);
-  type Raw = { title?: string; vendor?: string; product_type?: string; tags?: string[] };
-  const matches = (p: Raw) => {
-    const text = `${p.title ?? ""} ${p.vendor ?? ""} ${p.product_type ?? ""} ${(p.tags ?? []).join(" ")}`.toLowerCase();
-    return words.every((w) => text.includes(w));
-  };
-  try {
-    const all: unknown[] = [];
-    for (let page = 1; page <= 20; page++) {
-      const res = await fetch(`https://sneakershyllan.se/sv/collections/shop-all/products.json?limit=250&page=${page}`);
-      if (!res.ok) return all.length ? all : undefined;
-      const products = ((await res.json()).products as Raw[]) || [];
-      // Filter here so only matching products are sent to the backend (keeps the request small).
-      all.push(...products.filter(matches));
-      if (products.length < 250) break;
-    }
-    return all;
-  } catch {
-    return undefined;
-  }
-}
-
-async function fetchSneakershyllanItemInBrowser(handle: string): Promise<unknown | undefined> {
-  try {
-    const res = await fetch(`https://sneakershyllan.se/sv/products/${encodeURIComponent(handle)}.js`);
-    if (!res.ok) return undefined;
-    return await res.json();
-  } catch {
-    return undefined;
-  }
-}
 
 export function SneakershyllanSearchDrawer({
   open,
@@ -237,28 +200,6 @@ export function SneakershyllanSearchDrawer({
     setSelectedItems(newSelected);
   };
 
-  const fetchItemDetails = async (
-    handle: string
-  ): Promise<SneakershyllanItemDetail | null> => {
-    try {
-      // Server lookup first: it pins the Swedish market so the price is always SEK.
-      let { data, error } = await supabase.functions.invoke("sneakershyllan-item", { body: { handle } });
-      if (error || !data?.item) {
-        ({ data, error } = await supabase.functions.invoke("sneakershyllan-item", {
-          body: { handle, product: await fetchSneakershyllanItemInBrowser(handle) },
-        }));
-      }
-      if (error) {
-        console.error("sneakershyllan-item error:", error);
-        return null;
-      }
-      return data?.item || null;
-    } catch (err) {
-      console.error("sneakershyllan-item exception:", err);
-      return null;
-    }
-  };
-
   const handleImport = async () => {
     if (selectedItems.size === 0) {
       toast.error("Select items to import");
@@ -311,9 +252,9 @@ export function SneakershyllanSearchDrawer({
           continue;
         }
 
-        // Fetch full details
-        const detail = await fetchItemDetails(handle);
-        if (!detail) {
+        // Fetch full details and build the draft
+        const built = await buildSneakershyllanImportInput(handle);
+        if (!built) {
           console.warn(
             `[Sneakershyllan Import] Could not fetch details for ${handle} — skipping`
           );
@@ -321,68 +262,8 @@ export function SneakershyllanSearchDrawer({
           errorCount++;
           continue;
         }
-
-        const images = detail.images;
-        const parsed = parseListingFields({
-          title: detail.title,
-          description: detail.description || "",
-          apiBrand: detail.brand,
-          apiSize: detail.size || undefined,
-          apiColor: detail.color || undefined,
-          apiMaterial: detail.material || undefined,
-          conditionEnum: undefined,
-          images,
-        });
-
-        // Build description from structured content
-        const description =
-          detail.description ||
-          `${detail.title}. ${detail.vendor}${detail.size ? `, Size: ${detail.size}` : ""}${detail.material ? `, Material: ${detail.material}` : ""}${detail.condition ? `, Condition: ${detail.condition}` : ""}`;
-
-        const tx = await translateImport({
-          title: detail.title,
-          description,
-          condition: detail.condition || parsed.condition_text || undefined,
-          material: detail.material || parsed.material_text || undefined,
-          size: detail.size || parsed.size_text || undefined,
-          brand: detail.brand,
-          sourceRef: handle,
-        });
-
-        const importInput = {
-          marketplace: "sneakershyllan",
-          source_ref: handle,
-          source_url: detail.productUrl,
-          affiliate_url: detail.productUrl,
-          title: detail.title,
-          title_original: detail.title,
-          title_en: tx.title_en,
-          description,
-          description_original: description,
-          description_en: tx.description_en,
-          language: tx.language,
-          translated_at: tx.translated_at,
-          brand: detail.brand,
-          size: detail.size || parsed.size_text || null,
-          color: detail.color || parsed.color_text || null,
-          material: detail.material || parsed.material_text || null,
-          condition: detail.condition || parsed.condition_text || null,
-          price: detail.price,
-          currency: detail.currency,
-          primary_image: images[0] || null,
-          images,
-          category_id: null,
-          provenance: detail.vendor,
-          condition_enum: null,
-          signals: {
-            keywords: detail.tags,
-            colors: detail.color ? [detail.color] : [],
-            era: detail.era,
-            material: detail.material,
-            vibe: null,
-            productType: detail.productType,
-          },
-        };
+        const detail = { available: built.available };
+        const importInput = built.input;
 
         try {
           await importMutation.mutateAsync(importInput);

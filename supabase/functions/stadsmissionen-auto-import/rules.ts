@@ -52,11 +52,13 @@ const COLOR_ALIASES = [
   ["naturvit", "benvit", "off-white", "off white"],
   ["gräddvit", "cremevit", "krämvit", "cream", "ivory"],
   ["vit", "white"], ["grå", "gray", "grey"], ["marinblå", "navy", "navy blue"],
+  ["röd", "red"], ["blå", "blue"], ["grön", "green"], ["rosa", "pink"], ["gul", "yellow"], ["lila", "purple"],
 ];
 
 const MATERIAL_ALIASES = [
   ["ull", "wool", "merinoull", "merino wool", "lammull", "lambswool", "lamb wool", "virgin ull", "virgin wool", "ny ull", "new wool", "återvunnen ull", "recycled wool"],
   ["kashmir", "cashmere"], ["silke", "siden", "silk"], ["bomull", "cotton"],
+  ["läder", "skinn", "leather"], ["mocka", "suede"],
 ];
 
 function aliasesFor(entry: string, groups: string[][]): string[] {
@@ -71,13 +73,14 @@ function matchesWholeTerm(value: string, alias: string): boolean {
   return new RegExp(`(?<![\\p{L}])${escaped}(?![\\p{L}])`, "u").test(value);
 }
 
-export function matchesColor(value: string | null | undefined, allowed: string[]): boolean {
+// wholeWordsOnly: for free text such as English product titles, where "grå" must not match "Graphic".
+export function matchesColor(value: string | null | undefined, allowed: string[], wholeWordsOnly = false): boolean {
   if (allowed.length === 0) return true;
   const normalized = normalizeText(value);
   return allowed.some((entry) => {
     return aliasesFor(entry, COLOR_ALIASES).some((alias) => {
       // Preserve Swedish shade matching (e.g. mörkbrun), but do not match English substrings.
-      const isSwedish = ["svart", "brun", "vit", "grå"].includes(alias);
+      const isSwedish = !wholeWordsOnly && ["svart", "brun", "vit", "grå"].includes(alias);
       return isSwedish ? matchesConfiguredValue(value, [alias]) : matchesWholeTerm(normalized, alias);
     });
   });

@@ -19,7 +19,7 @@ const DEFAULTS = {
 
 type RunSource = "both" | "rerobe";
 
-async function invokeAutoImport(body: Record<string, unknown>) {
+export async function invokeAutoImport(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("stadsmissionen-auto-import", { body });
   if (error) {
     let message = error.message;
@@ -33,8 +33,8 @@ async function invokeAutoImport(body: Record<string, unknown>) {
   return data?.data || {};
 }
 
-const toLines = (values: string[] | null | undefined) => values?.join("\n") || "";
-const fromLines = (value: string) => [...new Set(value.split(/[\n,]/).map((entry) => entry.trim()).filter(Boolean))];
+export const toLines = (values: string[] | null | undefined) => values?.join("\n") || "";
+export const fromLines = (value: string) => [...new Set(value.split(/[\n,]/).map((entry) => entry.trim()).filter(Boolean))];
 
 export function StadsmissionenAutoImport() {
   const queryClient = useQueryClient();

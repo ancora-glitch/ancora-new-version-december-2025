@@ -17,6 +17,7 @@ import {
   ssmShopUrlCandidates,
 } from "./rules.ts";
 import { matchReRobeProducts, rerobeHandleFromUrl } from "./rerobe.ts";
+import { matchSneakershyllanProducts } from "./sneakershyllan.ts";
 
 const CONFIG_TABLE = "stadsmissionen_auto_import_configs";
 const MARKETPLACE = "stadsmissionen";
@@ -24,18 +25,19 @@ const MAX_PAGES_PER_BRAND = 5;
 const RequestSchema = z.object({
   trigger: z.enum(["manual", "scheduled"]).default("manual"),
   targetCount: z.number().int().min(1).max(50).optional(),
-  // ReRobe has no API key: the admin browser sends its public products and this run only filters them.
-  source: z.enum(["stadsmissionen", "rerobe"]).default("stadsmissionen"),
+  // ReRobe and Sneakershyllan have no API key: the admin browser sends their public products and this run only filters them.
+  source: z.enum(["stadsmissionen", "rerobe", "sneakershyllan"]).default("stadsmissionen"),
   products: z.array(z.object({
     handle: z.string().min(1).max(300),
     title: z.string().max(500),
     vendor: z.string().max(200).nullish(),
     body_html: z.string().max(20000).nullish(),
+    tags: z.array(z.string().max(200)).max(100).optional(),
     variants: z.array(z.object({ available: z.boolean().optional() })).max(100).optional(),
     images: z.array(z.unknown()).max(50).optional(),
   })).max(2500).optional(),
-}).refine((body) => body.source !== "rerobe" || (body.trigger === "manual" && !!body.products), {
-  message: "ReRobe runs are manual and need products from the admin browser",
+}).refine((body) => body.source === "stadsmissionen" || (body.trigger === "manual" && !!body.products), {
+  message: "ReRobe and Sneakershyllan runs are manual and need products from the admin browser",
 });
 
 interface Config {
@@ -84,7 +86,7 @@ Deno.serve(async (req) => {
   try {
     parsedBody = RequestSchema.parse(await req.json());
   } catch {
-    return json({ error: "Invalid request. trigger must be manual or scheduled; targetCount must be 1–50; ReRobe runs are manual and need products." }, 400);
+    return json({ error: "Invalid request. trigger must be manual or scheduled; targetCount must be 1–50; ReRobe and Sneakershyllan runs are manual and need products." }, 400);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -110,7 +112,8 @@ Deno.serve(async (req) => {
   const { data: config, error: configError } = await service
     .from(CONFIG_TABLE)
     .select("id, brands, materials, colors, target_count, active")
-    .eq("config_key", "default")
+    // Sneakershyllan has its own saved filters; Stadsmissionen and ReRobe share "default".
+    .eq("config_key", parsedBody.source === "sneakershyllan" ? "sneakershyllan" : "default")
     .maybeSingle();
   if (configError || !config) return json({ error: "Auto-import is not configured" }, 400);
   const typedConfig = config as Config;
@@ -127,6 +130,14 @@ Deno.serve(async (req) => {
     if (existingError) return json({ error: "Could not read existing ReRobe products" }, 500);
     const handles = new Set((existing || []).map((row) => rerobeHandleFromUrl(row.affiliate_url)).filter((h): h is string => !!h));
     return json({ data: matchReRobeProducts(parsedBody.products!, { brands, materials: typedConfig.materials, colors: typedConfig.colors }, handles, parsedBody.targetCount ?? typedConfig.target_count) });
+  }
+
+  if (parsedBody.source === "sneakershyllan") {
+    const { data: existing, error: existingError } = await service
+      .from("products").select("affiliate_url").eq("marketplace", "sneakershyllan").order("id").limit(5000);
+    if (existingError) return json({ error: "Could not read existing Sneakershyllan products" }, 500);
+    const handles = new Set((existing || []).map((row) => rerobeHandleFromUrl(row.affiliate_url)).filter((h): h is string => !!h));
+    return json({ data: matchSneakershyllanProducts(parsedBody.products!, { brands, materials: typedConfig.materials, colors: typedConfig.colors }, handles, parsedBody.targetCount ?? typedConfig.target_count) });
   }
 
   const lockStartedAt = new Date().toISOString();

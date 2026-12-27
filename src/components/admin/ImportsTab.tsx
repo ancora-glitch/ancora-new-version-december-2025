@@ -9,6 +9,7 @@ import { StadsmissionenSearchDrawer } from "./StadsmissionenSearchDrawer";
 import { ReRobeSearchDrawer } from "./ReRobeSearchDrawer";
 import { SneakershyllanSearchDrawer } from "./SneakershyllanSearchDrawer";
 import { StadsmissionenAutoImport } from "./StadsmissionenAutoImport";
+import { SneakershyllanAutoImport } from "./SneakershyllanAutoImport";
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 
@@ -74,6 +75,7 @@ export function ImportsTab() {
       </div>
 
       <StadsmissionenAutoImport />
+      <SneakershyllanAutoImport />
 
       <EbaySearchDrawer
         open={showEbayDrawer}
