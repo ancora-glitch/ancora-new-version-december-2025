@@ -3,6 +3,10 @@ Version 1.8
 
 Changelog v1.8:
 
+### 2026-12-27 — Produkter utan fungerande bilder tas bort
+- Canonical Product Layer: enligt ägarens beslut tas produkter helt bort när huvudbild och samtliga sparade reservbilder har verifierats som otillgängliga, i stället för att behållas med “Image temporarily unavailable”. Weekly Edit-placeringar följer befintlig ON DELETE CASCADE; importloggens produktreferens blir NULL enligt befintlig regel.
+- Borttagning sker efter verifierad granskning, inte från en anonym besökares bildfel. Ingen ändring av schema, enums, redaktionella fält på kvarvarande produkter, externa partner-API:er, Tradera-kvot, nattlig cron 03:00 UTC eller abortgräns <30.
+
 ### 2026-12-18 — Statistics: kompletta summeringar utan radgräns
 - F-21: summera produktklick, Purchase Intent, Top Products, Top Categories, populära sidor och trendserier i en security-invoker-funktion över samtliga matchande rader. Källan kopplas direkt via products.marketplace, utan en kapad produktlista.
 - Page Views och Unique Visitors förblir globala; unika besökare och botgräns 200 behåller befintliga regler. Alla datum- och källfilter samt felhantering täcks av verifieringen.

@@ -24,4 +24,4 @@
 - [x] Limit Sneakershyllan search and auto-import to adult shoes in EU sizes 35–41, excluding child models and selecting eligible variants; 8 Deno tests, 18 frontend tests and deployed function checks passed.
 
 - [x] Handle unavailable product images across storefront views; verified real Remake shop card/detail, alternate-image recovery with simulated responses, gallery navigation and 18 regression tests.
-- [ ] Restore 52 ReDesignedBy product images: blocked by partner image-storage traffic restriction; partner must restore access.
+- [x] Audited images for all 435 live products; deleted 57 with no functioning saved image (52 ReDesignedBy, 5 Worn Vintage). Verified absence in Products and the reported Remake product displays Product not found in preview and on ancoraedit.com; replaces image restoration at the owner’s request.
