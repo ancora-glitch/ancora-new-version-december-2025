@@ -7,7 +7,7 @@
  * which also returns SEK prices when the Swedish market cookie is set.
  */
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { fetchSneakershyllanProduct, normalizeSneakershyllan, type ShopifyProduct } from "../_shared/sneakershyllan.ts";
+import { fetchSneakershyllanProduct, normalizeSneakershyllanShoe, type ShopifyProduct } from "../_shared/sneakershyllan.ts";
 
 const BASE_URL = "https://sneakershyllan.se";
 const MAX_ENRICH = 120; // product lookups per search (sitemap also lists sold items)
@@ -64,7 +64,9 @@ Deno.serve(async (req) => {
     // because Sneakershyllan rate-limits server IPs on listing endpoints.
     if (Array.isArray(body.products)) {
       const words = keywords ? keywords.split(/\s+/) : [];
-      const items = (body.products as ShopifyProduct[]).slice(0, 5000).map(normalizeSneakershyllan)
+      const items = (body.products as ShopifyProduct[]).slice(0, 5000)
+        .map((product) => normalizeSneakershyllanShoe(product))
+        .filter((item): item is NonNullable<typeof item> => item !== null)
         .filter((i) => includeUnavailable || i.available)
         .filter((i) => {
           const text = `${i.title} ${i.vendor} ${i.productType} ${i.tags.join(" ")}`.toLowerCase();
@@ -91,13 +93,13 @@ Deno.serve(async (req) => {
       .reverse() // sitemaps are ordered by product id, so newest listings come last
       .slice(0, MAX_ENRICH);
 
-    const items: ReturnType<typeof normalizeSneakershyllan>[] = [];
+    const items: NonNullable<ReturnType<typeof normalizeSneakershyllanShoe>>[] = [];
     for (let i = 0; i < matches.length; i += CONCURRENCY) {
       const chunk = await Promise.all(matches.slice(i, i + CONCURRENCY).map((m) => fetchSneakershyllanProduct(m.handle).catch(() => null)));
       for (const p of chunk) {
         if (!p) continue;
-        const item = normalizeSneakershyllan(p);
-        if (includeUnavailable || item.available) items.push(item);
+        const item = normalizeSneakershyllanShoe(p);
+        if (item && (includeUnavailable || item.available)) items.push(item);
       }
       if (items.length >= MAX_RESULTS) break;
       await sleep(150);

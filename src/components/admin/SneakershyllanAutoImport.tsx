@@ -92,7 +92,14 @@ export function SneakershyllanAutoImport() {
           vendor: product.vendor,
           body_html: (product.body_html || "").slice(0, 20000),
           tags: (Array.isArray(product.tags) ? product.tags : []).slice(0, 100),
-          variants: (product.variants || []).slice(0, 100).map((variant: any) => ({ available: !!variant.available })),
+          variants: (product.variants || []).slice(0, 100).map((variant: any) => ({
+            title: variant.title,
+            option1: variant.option1,
+            option2: variant.option2,
+            option3: variant.option3,
+            available: !!variant.available,
+          })),
+          options: (product.options || []).slice(0, 10).map((option: any) => ({ name: option.name, position: option.position })),
           images: (product.images || []).slice(0, 1).map((image: any) => image.src),
         })),
       });
@@ -144,7 +151,7 @@ export function SneakershyllanAutoImport() {
           <h2 className="font-display text-lg text-primary">Auto-import Sneakershyllan</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Egna märken, material och färger för Sneakershyllan. Plaggen sparas som drafts i Products och inget publiceras automatiskt.
-            Hämtas när du klickar här. Sneakershyllan anger färg och material i plaggets namn, så filtren söker där.
+            Hämtas när du klickar här. Endast skor i EU-storlek upp till och med 41 hämtas. Sneakershyllan anger färg och material i plaggets namn, så filtren söker där.
           </p>
         </div>
       </div>

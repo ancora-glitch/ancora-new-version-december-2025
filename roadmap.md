@@ -21,3 +21,4 @@
 - [x] Normalize Very good to Excellent on product writes; corrected 49 existing products, 6 regression tests passed, trigger and signed-in Products editor verified.
 - [x] Shared auto-import filters for ReRobe: admin-started run next to the Monday Stadsmissionen schedule; verified in the signed-in admin portal (10 Stadsmissionen + 1 ReRobe drafts).
 - [x] Sneakershyllan auto-import box with its own brands, materials, colors and max count; admin-started, verified in the signed-in admin portal (2 drafts).
+- [x] Limit Sneakershyllan search and auto-import to shoes in EU sizes up to 41, including eligible variant selection; 8 Deno tests, 18 frontend tests and deployed function checks passed.

@@ -33,7 +33,14 @@ const RequestSchema = z.object({
     vendor: z.string().max(200).nullish(),
     body_html: z.string().max(20000).nullish(),
     tags: z.array(z.string().max(200)).max(100).optional(),
-    variants: z.array(z.object({ available: z.boolean().optional() })).max(100).optional(),
+    variants: z.array(z.object({
+      title: z.string().max(200).nullish(),
+      option1: z.string().max(100).nullish(),
+      option2: z.string().max(100).nullish(),
+      option3: z.string().max(100).nullish(),
+      available: z.boolean().optional(),
+    })).max(100).optional(),
+    options: z.array(z.object({ name: z.string().max(100), position: z.number().int().min(1).max(3) })).max(10).optional(),
     images: z.array(z.unknown()).max(50).optional(),
   })).max(2500).optional(),
 }).refine((body) => body.source === "stadsmissionen" || (body.trigger === "manual" && !!body.products), {

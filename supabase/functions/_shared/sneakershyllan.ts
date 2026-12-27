@@ -1,5 +1,18 @@
 // Sneakershyllan stores size and condition as Shopify variant options
 // (e.g. "Size" / "Condition", or Swedish "Storlek" / "Skick").
+export interface SneakershyllanSizeVariant {
+  title?: string | null;
+  option1?: string | null;
+  option2?: string | null;
+  option3?: string | null;
+  available?: boolean;
+}
+
+export interface SneakershyllanSizeProduct {
+  options?: Array<{ name: string; position: number }>;
+  variants?: SneakershyllanSizeVariant[];
+}
+
 export interface ShopifyProduct {
   id: number;
   title: string;
@@ -8,14 +21,16 @@ export interface ShopifyProduct {
   vendor: string;
   product_type: string;
   tags: string[] | string;
-  variants: Array<{ option1: string | null; option2: string | null; option3: string | null; available: boolean; price: string }>;
+  variants: Array<SneakershyllanSizeVariant & { price: string }>;
   images: Array<{ src: string; position: number }>;
   options: Array<{ name: string; position: number }>;
   updated_at?: string | null;
 }
 
 const SIZE_OPTION = /size|storlek/i;
+const SHOE_SIZE_OPTION = /^(?:size|storlek)$/i;
 const CONDITION_OPTION = /condition|skick/i;
+export const SNEAKERSHYLLAN_MAX_SHOE_SIZE = 41;
 
 function stripHtml(html: string | null): string | null {
   if (!html) return null;
@@ -35,6 +50,40 @@ function normalizeCondition(raw: string | null): string | null {
   return v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 }
 
+/** Parses EU shoe sizes such as "EU 41", "EU 40,5" and "EU 40 2/3". */
+export function sneakershyllanShoeSize(value: string | null | undefined): number | null {
+  const match = value?.trim().match(/^(?:eu|eur)?\s*(\d{1,2})(?:[.,](\d+))?(?:\s+(\d+)\s*\/\s*(\d+))?$/i);
+  if (!match) return null;
+  const whole = Number(match[1]);
+  const decimal = match[2] ? Number(`0.${match[2]}`) : 0;
+  const fraction = match[3] && match[4] && Number(match[4]) !== 0
+    ? Number(match[3]) / Number(match[4])
+    : 0;
+  return whole + decimal + fraction;
+}
+
+/** Reads only the shop's shoe size option, not clothing, cap or sock sizes. */
+export function sneakershyllanVariantSize(
+  product: SneakershyllanSizeProduct,
+  variant: SneakershyllanSizeVariant,
+): number | null {
+  const option = (product.options || []).find((o) => SHOE_SIZE_OPTION.test(o.name.trim()));
+  if (!option) return null;
+  const raw = option.position === 1 ? variant.option1 : option.position === 2 ? variant.option2 : variant.option3;
+  const value = raw ?? (option.position === 1 ? variant.title?.split("/")[0] : null);
+  return sneakershyllanShoeSize(value);
+}
+
+export function hasAvailableSneakershyllanShoeSize(
+  product: SneakershyllanSizeProduct,
+  maxSize = SNEAKERSHYLLAN_MAX_SHOE_SIZE,
+): boolean {
+  return (product.variants || []).some((variant) => {
+    const size = sneakershyllanVariantSize(product, variant);
+    return variant.available === true && size !== null && size <= maxSize;
+  });
+}
+
 export function normalizeSneakershyllan(raw: ShopifyProduct) {
   const p = { ...raw, tags: Array.isArray(raw.tags) ? raw.tags : String(raw.tags || "").split(",").map((t) => t.trim()).filter(Boolean) };
   const optionIndex = (re: RegExp) => {
@@ -44,8 +93,10 @@ export function normalizeSneakershyllan(raw: ShopifyProduct) {
   const sizeIdx = optionIndex(SIZE_OPTION);
   const condIdx = optionIndex(CONDITION_OPTION);
   const variant = p.variants.find((v) => v.available) ?? p.variants[0];
-  const opt = (idx: number | null) =>
-    idx && variant ? ((variant as Record<string, unknown>)[`option${idx}`] as string | null) ?? null : null;
+  const opt = (idx: number | null) => {
+    if (!idx || !variant) return null;
+    return (idx === 1 ? variant.option1 : idx === 2 ? variant.option2 : variant.option3) ?? null;
+  };
   const price = variant ? parseFloat(variant.price) : NaN;
   const images = [...(p.images || [])].sort((a, b) => a.position - b.position).map((i) => i.src);
   const description = stripHtml(p.body_html);
@@ -79,6 +130,20 @@ export function normalizeSneakershyllan(raw: ShopifyProduct) {
   };
 }
 
+/** Normalizes one eligible shoe variant so the draft never uses a larger size's price or condition. */
+export function normalizeSneakershyllanShoe(
+  raw: ShopifyProduct,
+  maxSize = SNEAKERSHYLLAN_MAX_SHOE_SIZE,
+) {
+  const candidates = raw.variants.filter((variant) => {
+    const size = sneakershyllanVariantSize(raw, variant);
+    return size !== null && size <= maxSize;
+  });
+  const variant = candidates.find((candidate) => candidate.available === true) ?? candidates[0];
+  if (!variant) return null;
+  return normalizeSneakershyllan({ ...raw, variants: [variant] });
+}
+
 // Convert the storefront /products/<handle>.js payload (has per-variant availability,
 // prices in öre) into the products.json shape the normalizer expects.
 // deno-lint-ignore no-explicit-any
@@ -94,6 +159,7 @@ export function fromStorefrontJs(js: any): ShopifyProduct {
     tags: js.tags ?? [],
     // deno-lint-ignore no-explicit-any
     variants: (js.variants ?? []).map((v: any) => ({
+      title: v.title,
       option1: v.option1, option2: v.option2, option3: v.option3,
       available: v.available === true,
       price: (Number(v.price) / 100).toFixed(2),

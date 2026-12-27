@@ -2,7 +2,7 @@
  * Sneakershyllan single product lookup — public Shopify JSON. Manual admin import only.
  */
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { fetchSneakershyllanProduct, fromStorefrontJs, normalizeSneakershyllan } from "../_shared/sneakershyllan.ts";
+import { fetchSneakershyllanProduct, fromStorefrontJs, normalizeSneakershyllanShoe } from "../_shared/sneakershyllan.ts";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -19,7 +19,9 @@ Deno.serve(async (req) => {
       ? fromStorefrontJs(body.product)
       : await fetchSneakershyllanProduct(handle);
     if (!product) return json({ error: "Product not found", handle }, 404);
-    return json({ item: normalizeSneakershyllan(product) });
+    const item = normalizeSneakershyllanShoe(product);
+    if (!item) return json({ error: "No shoe size up to EU 41", handle }, 422);
+    return json({ item });
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);
   }

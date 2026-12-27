@@ -374,7 +374,7 @@ export function SneakershyllanSearchDrawer({
             Search Sneakershyllan
           </SheetTitle>
           <SheetDescription>
-            Browse Sneakershyllan's shop-all collection and import items as draft products.
+            Browse Sneakershyllan's shop-all collection and import shoes up to EU size 41 as draft products.
           </SheetDescription>
         </SheetHeader>
 

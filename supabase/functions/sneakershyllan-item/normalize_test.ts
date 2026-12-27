@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { fromStorefrontJs, normalizeSneakershyllan } from "../_shared/sneakershyllan.ts";
+import { fromStorefrontJs, normalizeSneakershyllan, normalizeSneakershyllanShoe } from "../_shared/sneakershyllan.ts";
 
 const js = {
   id: 1, title: "Nike Dunk Low", handle: "nike-dunk-low", description: "", vendor: "Nike", type: "", tags: ["Sneakers"],
@@ -24,4 +24,37 @@ Deno.test("uses the first available variant for size, condition and SEK price", 
 Deno.test("marks product sold out when no variant is available", () => {
   const item = normalizeSneakershyllan(fromStorefrontJs({ ...js, variants: [{ ...js.variants[0] }] }));
   assertEquals(item.available, false);
+});
+
+Deno.test("shoe import selects an available variant no larger than EU 41", () => {
+  const item = normalizeSneakershyllanShoe(fromStorefrontJs({
+    ...js,
+    variants: [
+      { ...js.variants[0], option1: "EU 42", available: true, price: 119900 },
+      { ...js.variants[0], option1: "EU 41", available: true, price: 89900 },
+      { ...js.variants[0], option1: "EU 43", available: true, price: 79900 },
+    ],
+  }));
+  assertEquals(item?.size, "EU 41");
+  assertEquals(item?.price, 899);
+});
+
+Deno.test("shoe import rejects larger sizes and non-shoe size options", () => {
+  assertEquals(normalizeSneakershyllanShoe(fromStorefrontJs({
+    ...js,
+    variants: [{ ...js.variants[0], option1: "EU 41,5", available: true }],
+  })), null);
+  assertEquals(normalizeSneakershyllanShoe(fromStorefrontJs({
+    ...js,
+    options: [{ name: "Clothing Size", position: 1 }],
+    variants: [{ ...js.variants[0], option1: "Large", available: true }],
+  })), null);
+});
+
+Deno.test("shoe import understands fractional EU sizes below the limit", () => {
+  const item = normalizeSneakershyllanShoe(fromStorefrontJs({
+    ...js,
+    variants: [{ ...js.variants[0], option1: "EU 40 2/3", available: true }],
+  }));
+  assertEquals(item?.size, "EU 40 2/3");
 });
