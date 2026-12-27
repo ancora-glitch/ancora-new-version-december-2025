@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
       : await fetchSneakershyllanProduct(handle);
     if (!product) return json({ error: "Product not found", handle }, 404);
     const item = normalizeSneakershyllanShoe(product);
-    if (!item) return json({ error: "No shoe size up to EU 41", handle }, 422);
+    if (!item) return json({ error: "No eligible adult shoe size in EU 35–41", handle }, 422);
     return json({ item });
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

@@ -374,7 +374,7 @@ export function SneakershyllanSearchDrawer({
             Search Sneakershyllan
           </SheetTitle>
           <SheetDescription>
-            Browse Sneakershyllan's shop-all collection and import shoes up to EU size 41 as draft products.
+            Browse Sneakershyllan's shop-all collection and import adult shoes in EU sizes 35–41 as draft products. Children's shoes are excluded.
           </SheetDescription>
         </SheetHeader>
 

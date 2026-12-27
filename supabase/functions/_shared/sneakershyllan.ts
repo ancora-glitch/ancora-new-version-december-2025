@@ -9,6 +9,8 @@ export interface SneakershyllanSizeVariant {
 }
 
 export interface SneakershyllanSizeProduct {
+  title?: string | null;
+  tags?: string[] | string;
   options?: Array<{ name: string; position: number }>;
   variants?: SneakershyllanSizeVariant[];
 }
@@ -30,6 +32,7 @@ export interface ShopifyProduct {
 const SIZE_OPTION = /size|storlek/i;
 const SHOE_SIZE_OPTION = /^(?:size|storlek)$/i;
 const CONDITION_OPTION = /condition|skick/i;
+export const SNEAKERSHYLLAN_MIN_SHOE_SIZE = 35;
 export const SNEAKERSHYLLAN_MAX_SHOE_SIZE = 41;
 
 function stripHtml(html: string | null): string | null {
@@ -62,6 +65,13 @@ export function sneakershyllanShoeSize(value: string | null | undefined): number
   return whole + decimal + fraction;
 }
 
+const CHILD_SHOE_PATTERN = /(?:\(\s*(?:gs|ps|td)\s*\)|\b(?:toddler|kids?|children|child|youth|junior|infant|baby|barn)\b)/i;
+
+export function isSneakershyllanChildShoe(product: SneakershyllanSizeProduct): boolean {
+  const tags = Array.isArray(product.tags) ? product.tags.join(" ") : product.tags ?? "";
+  return CHILD_SHOE_PATTERN.test(`${product.title ?? ""} ${tags}`);
+}
+
 /** Reads only the shop's shoe size option, not clothing, cap or sock sizes. */
 export function sneakershyllanVariantSize(
   product: SneakershyllanSizeProduct,
@@ -76,11 +86,13 @@ export function sneakershyllanVariantSize(
 
 export function hasAvailableSneakershyllanShoeSize(
   product: SneakershyllanSizeProduct,
+  minSize = SNEAKERSHYLLAN_MIN_SHOE_SIZE,
   maxSize = SNEAKERSHYLLAN_MAX_SHOE_SIZE,
 ): boolean {
+  if (isSneakershyllanChildShoe(product)) return false;
   return (product.variants || []).some((variant) => {
     const size = sneakershyllanVariantSize(product, variant);
-    return variant.available === true && size !== null && size <= maxSize;
+    return variant.available === true && size !== null && size >= minSize && size <= maxSize;
   });
 }
 
@@ -130,14 +142,16 @@ export function normalizeSneakershyllan(raw: ShopifyProduct) {
   };
 }
 
-/** Normalizes one eligible shoe variant so the draft never uses a larger size's price or condition. */
+/** Normalizes one eligible adult shoe variant so the draft uses the right size, price and condition. */
 export function normalizeSneakershyllanShoe(
   raw: ShopifyProduct,
+  minSize = SNEAKERSHYLLAN_MIN_SHOE_SIZE,
   maxSize = SNEAKERSHYLLAN_MAX_SHOE_SIZE,
 ) {
+  if (isSneakershyllanChildShoe(raw)) return null;
   const candidates = raw.variants.filter((variant) => {
     const size = sneakershyllanVariantSize(raw, variant);
-    return size !== null && size <= maxSize;
+    return size !== null && size >= minSize && size <= maxSize;
   });
   const variant = candidates.find((candidate) => candidate.available === true) ?? candidates[0];
   if (!variant) return null;

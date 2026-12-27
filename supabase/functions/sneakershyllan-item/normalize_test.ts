@@ -26,23 +26,33 @@ Deno.test("marks product sold out when no variant is available", () => {
   assertEquals(item.available, false);
 });
 
-Deno.test("shoe import selects an available variant no larger than EU 41", () => {
+Deno.test("shoe import selects an available adult variant within EU 35–41", () => {
   const item = normalizeSneakershyllanShoe(fromStorefrontJs({
     ...js,
     variants: [
       { ...js.variants[0], option1: "EU 42", available: true, price: 119900 },
       { ...js.variants[0], option1: "EU 41", available: true, price: 89900 },
       { ...js.variants[0], option1: "EU 43", available: true, price: 79900 },
+      { ...js.variants[0], option1: "EU 34", available: true, price: 49900 },
     ],
   }));
   assertEquals(item?.size, "EU 41");
   assertEquals(item?.price, 899);
 });
 
-Deno.test("shoe import rejects larger sizes and non-shoe size options", () => {
+Deno.test("shoe import rejects child shoes, out-of-range sizes and non-shoe size options", () => {
+  assertEquals(normalizeSneakershyllanShoe(fromStorefrontJs({
+    ...js,
+    variants: [{ ...js.variants[0], option1: "EU 34", available: true }],
+  })), null);
   assertEquals(normalizeSneakershyllanShoe(fromStorefrontJs({
     ...js,
     variants: [{ ...js.variants[0], option1: "EU 41,5", available: true }],
+  })), null);
+  assertEquals(normalizeSneakershyllanShoe(fromStorefrontJs({
+    ...js,
+    title: "Nike Dunk Low (GS)",
+    variants: [{ ...js.variants[0], option1: "EU 38", available: true }],
   })), null);
   assertEquals(normalizeSneakershyllanShoe(fromStorefrontJs({
     ...js,
@@ -51,7 +61,7 @@ Deno.test("shoe import rejects larger sizes and non-shoe size options", () => {
   })), null);
 });
 
-Deno.test("shoe import understands fractional EU sizes below the limit", () => {
+Deno.test("shoe import understands fractional EU sizes within the limit", () => {
   const item = normalizeSneakershyllanShoe(fromStorefrontJs({
     ...js,
     variants: [{ ...js.variants[0], option1: "EU 40 2/3", available: true }],

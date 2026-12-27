@@ -33,19 +33,22 @@ Deno.test("Sneakershyllan skips garments already in Products and stops at the ma
   assertEquals(result.duplicates, 1);
 });
 
-Deno.test("Sneakershyllan only matches available shoes up to EU size 41", () => {
+Deno.test("Sneakershyllan only matches available adult shoes in EU sizes 35–41", () => {
   const clothing = {
     ...product("clothing", "Nike Club Sweatshirt", "Nike"),
     options: [{ name: "Clothing Size", position: 1 }],
     variants: [{ available: true, option1: "Medium" }],
   };
   const result = matchSneakershyllanProducts([
+    product("size-35", "Nike Dunk", "Nike", true, "EU 35"),
     product("size-41", "Nike Dunk", "Nike", true, "EU 41"),
+    product("size-34", "Nike Dunk", "Nike", true, "EU 34"),
     product("size-415", "Nike Dunk", "Nike", true, "EU 41,5"),
     product("size-42", "Nike Dunk", "Nike", true, "EU 42"),
     product("sold-out-40", "Nike Dunk", "Nike", false, "EU 40"),
+    product("child-38", "Nike Dunk (GS)", "Nike", true, "EU 38"),
     clothing,
   ], { brands: ["Nike"], materials: [], colors: [] }, new Set(), 30);
-  assertEquals(result.handles, ["size-41"]);
-  assertEquals(result.filtered, 4);
+  assertEquals(result.handles, ["size-35", "size-41"]);
+  assertEquals(result.filtered, 6);
 });

@@ -1,7 +1,7 @@
 // Sneakershyllan candidates for its own saved auto-import filters. The admin browser sends the
 // public Shopify products (server IPs get 429); this module only decides which ones match.
 // The shop has no colour or material fields, so both are read from title, description and tags.
-import { hasAvailableSneakershyllanShoeSize, SNEAKERSHYLLAN_MAX_SHOE_SIZE } from "../_shared/sneakershyllan.ts";
+import { hasAvailableSneakershyllanShoeSize, SNEAKERSHYLLAN_MAX_SHOE_SIZE, SNEAKERSHYLLAN_MIN_SHOE_SIZE } from "../_shared/sneakershyllan.ts";
 import { matchedBrand, matchesColor, matchesMaterial } from "./rules.ts";
 
 export interface SneakershyllanRawProduct {
@@ -35,7 +35,7 @@ export function matchSneakershyllanProducts(
       continue;
     }
     const text = [product.title, (product.body_html ?? "").replace(/<[^>]*>/g, " "), (product.tags ?? []).join(", ")].join("\n");
-    const matches = hasAvailableSneakershyllanShoeSize(product, SNEAKERSHYLLAN_MAX_SHOE_SIZE) &&
+    const matches = hasAvailableSneakershyllanShoeSize(product, SNEAKERSHYLLAN_MIN_SHOE_SIZE, SNEAKERSHYLLAN_MAX_SHOE_SIZE) &&
       (product.images?.length ?? 0) > 0 &&
       matchedBrand(product.title, product.vendor ?? null, filters.brands) &&
       matchesMaterial(text, filters.materials) &&

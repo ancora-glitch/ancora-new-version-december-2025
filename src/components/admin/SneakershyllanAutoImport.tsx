@@ -151,7 +151,7 @@ export function SneakershyllanAutoImport() {
           <h2 className="font-display text-lg text-primary">Auto-import Sneakershyllan</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Egna märken, material och färger för Sneakershyllan. Plaggen sparas som drafts i Products och inget publiceras automatiskt.
-            Hämtas när du klickar här. Endast skor i EU-storlek upp till och med 41 hämtas. Sneakershyllan anger färg och material i plaggets namn, så filtren söker där.
+            Hämtas när du klickar här. Endast vuxenskor i EU-storlek 35–41 hämtas; barnskor sorteras bort. Sneakershyllan anger färg och material i plaggets namn, så filtren söker där.
           </p>
         </div>
       </div>
