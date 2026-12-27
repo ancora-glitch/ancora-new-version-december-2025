@@ -16,6 +16,7 @@ import {
   normalizeText,
   ssmShopUrlCandidates,
 } from "./rules.ts";
+import { matchReRobeProducts, rerobeHandleFromUrl } from "./rerobe.ts";
 
 const CONFIG_TABLE = "stadsmissionen_auto_import_configs";
 const MARKETPLACE = "stadsmissionen";
@@ -23,6 +24,18 @@ const MAX_PAGES_PER_BRAND = 5;
 const RequestSchema = z.object({
   trigger: z.enum(["manual", "scheduled"]).default("manual"),
   targetCount: z.number().int().min(1).max(50).optional(),
+  // ReRobe has no API key: the admin browser sends its public products and this run only filters them.
+  source: z.enum(["stadsmissionen", "rerobe"]).default("stadsmissionen"),
+  products: z.array(z.object({
+    handle: z.string().min(1).max(300),
+    title: z.string().max(500),
+    vendor: z.string().max(200).nullish(),
+    body_html: z.string().max(20000).nullish(),
+    variants: z.array(z.object({ available: z.boolean().optional() })).max(100).optional(),
+    images: z.array(z.unknown()).max(50).optional(),
+  })).max(2500).optional(),
+}).refine((body) => body.source !== "rerobe" || (body.trigger === "manual" && !!body.products), {
+  message: "ReRobe runs are manual and need products from the admin browser",
 });
 
 interface Config {
@@ -71,7 +84,7 @@ Deno.serve(async (req) => {
   try {
     parsedBody = RequestSchema.parse(await req.json());
   } catch {
-    return json({ error: "Invalid request. trigger must be manual or scheduled; targetCount must be 1–50." }, 400);
+    return json({ error: "Invalid request. trigger must be manual or scheduled; targetCount must be 1–50; ReRobe runs are manual and need products." }, 400);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -107,6 +120,14 @@ Deno.serve(async (req) => {
 
   const brands = typedConfig.brands.map((brand) => brand.trim()).filter(Boolean);
   if (brands.length === 0) return json({ error: "Add at least one brand before running the import" }, 400);
+
+  if (parsedBody.source === "rerobe") {
+    const { data: existing, error: existingError } = await service
+      .from("products").select("affiliate_url").eq("marketplace", "rerobe").order("id").limit(5000);
+    if (existingError) return json({ error: "Could not read existing ReRobe products" }, 500);
+    const handles = new Set((existing || []).map((row) => rerobeHandleFromUrl(row.affiliate_url)).filter((h): h is string => !!h));
+    return json({ data: matchReRobeProducts(parsedBody.products!, { brands, materials: typedConfig.materials, colors: typedConfig.colors }, handles, parsedBody.targetCount ?? typedConfig.target_count) });
+  }
 
   const lockStartedAt = new Date().toISOString();
   const staleBefore = new Date(Date.now() - 45 * 60 * 1000).toISOString();

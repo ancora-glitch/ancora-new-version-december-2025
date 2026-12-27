@@ -26,8 +26,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { parseListingFields } from "@/lib/listingParser";
-import { translateImport } from "@/lib/translateImport";
+import { buildReRobeImportInput, fetchReRobeProductsInBrowser } from "@/lib/rerobeImport";
 
 interface ReRobeItem {
   external_id: string;
@@ -48,30 +47,6 @@ interface ReRobeItem {
   tags: string[];
 }
 
-interface ReRobeItemDetail {
-  external_id: string;
-  shopify_id: number;
-  title: string;
-  handle: string;
-  description: string | null;
-  descriptionHtml: string | null;
-  price: number | null;
-  currency: string;
-  brand: string;
-  vendor: string;
-  productType: string;
-  tags: string[];
-  size: string | null;
-  color: string | null;
-  material: string | null;
-  condition: string | null;
-  era: string | null;
-  available: boolean;
-  images: string[];
-  productUrl: string;
-  updatedAt: string | null;
-}
-
 interface ReRobeSearchDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -79,34 +54,6 @@ interface ReRobeSearchDrawerProps {
 }
 
 const MAX_IMPORT_PER_RUN = 10;
-
-// ReRobe rate-limits our server, but allows browser requests (CORS *), so read the
-// public JSON here and let the backend normalize it. Undefined => backend fetches itself.
-async function fetchReRobeProductsInBrowser(): Promise<unknown[] | undefined> {
-  try {
-    const all: unknown[] = [];
-    for (let page = 1; page <= 10; page++) {
-      const res = await fetch(`https://rerobe.se/collections/women/products.json?limit=250&page=${page}`);
-      if (!res.ok) return all.length ? all : undefined;
-      const products = ((await res.json()).products as unknown[]) || [];
-      if (products.length === 0) break;
-      all.push(...products);
-    }
-    return all;
-  } catch {
-    return undefined;
-  }
-}
-
-async function fetchReRobeItemInBrowser(handle: string): Promise<unknown | undefined> {
-  try {
-    const res = await fetch(`https://rerobe.se/products/${encodeURIComponent(handle)}.json`);
-    if (!res.ok) return undefined;
-    return (await res.json()).product ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export function ReRobeSearchDrawer({
   open,
@@ -229,25 +176,6 @@ export function ReRobeSearchDrawer({
     setSelectedItems(newSelected);
   };
 
-  const fetchItemDetails = async (
-    handle: string
-  ): Promise<ReRobeItemDetail | null> => {
-    try {
-      const { data, error } = await supabase.functions.invoke(
-        "rerobe-item",
-        { body: { handle, product: await fetchReRobeItemInBrowser(handle) } }
-      );
-      if (error) {
-        console.error("rerobe-item error:", error);
-        return null;
-      }
-      return data?.item || null;
-    } catch (err) {
-      console.error("rerobe-item exception:", err);
-      return null;
-    }
-  };
-
   const handleImport = async () => {
     if (selectedItems.size === 0) {
       toast.error("Select items to import");
@@ -300,9 +228,9 @@ export function ReRobeSearchDrawer({
           continue;
         }
 
-        // Fetch full details
-        const detail = await fetchItemDetails(handle);
-        if (!detail) {
+        // Fetch full details and build the draft
+        const built = await buildReRobeImportInput(handle);
+        if (!built) {
           console.warn(
             `[ReRobe Import] Could not fetch details for ${handle} — skipping`
           );
@@ -310,68 +238,7 @@ export function ReRobeSearchDrawer({
           errorCount++;
           continue;
         }
-
-        const images = detail.images;
-        const parsed = parseListingFields({
-          title: detail.title,
-          description: detail.description || "",
-          apiBrand: detail.brand,
-          apiSize: detail.size || undefined,
-          apiColor: detail.color || undefined,
-          apiMaterial: detail.material || undefined,
-          conditionEnum: undefined,
-          images,
-        });
-
-        // Build description from structured content
-        const description =
-          detail.description ||
-          `${detail.title}. ${detail.vendor}${detail.size ? `, Size: ${detail.size}` : ""}${detail.material ? `, Material: ${detail.material}` : ""}${detail.condition ? `, Condition: ${detail.condition}` : ""}`;
-
-        const tx = await translateImport({
-          title: detail.title,
-          description,
-          condition: detail.condition || parsed.condition_text || undefined,
-          material: detail.material || parsed.material_text || undefined,
-          size: detail.size || parsed.size_text || undefined,
-          brand: detail.brand,
-          sourceRef: handle,
-        });
-
-        const importInput = {
-          marketplace: "rerobe",
-          source_ref: handle,
-          source_url: detail.productUrl,
-          affiliate_url: detail.productUrl,
-          title: detail.title,
-          title_original: detail.title,
-          title_en: tx.title_en,
-          description,
-          description_original: description,
-          description_en: tx.description_en,
-          language: tx.language,
-          translated_at: tx.translated_at,
-          brand: detail.brand,
-          size: detail.size || parsed.size_text || null,
-          color: detail.color || parsed.color_text || null,
-          material: detail.material || parsed.material_text || null,
-          condition: detail.condition || parsed.condition_text || null,
-          price: detail.price,
-          currency: detail.currency,
-          primary_image: images[0] || null,
-          images,
-          category_id: null,
-          provenance: detail.vendor,
-          condition_enum: null,
-          signals: {
-            keywords: detail.tags,
-            colors: detail.color ? [detail.color] : [],
-            era: detail.era,
-            material: detail.material,
-            vibe: null,
-            productType: detail.productType,
-          },
-        };
+        const importInput = built.input;
 
         try {
           await importMutation.mutateAsync(importInput);
@@ -384,7 +251,7 @@ export function ReRobeSearchDrawer({
         }
 
         // If sold out, immediately mark as unavailable
-        if (!detail.available) {
+        if (!built.available) {
           soldOut++;
           console.info(
             `[ReRobe Import] ${handle} is sold out — created as draft with note`

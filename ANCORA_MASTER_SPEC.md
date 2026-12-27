@@ -3525,3 +3525,5 @@ Ej åtgärdat, kräver eget beslut:
 Manual ReRobe import (women collection, public Shopify JSON, no API key). Drafts only, max 10 per run, marketplace `rerobe`. No cron, no quota impact.
 
 - 2026-12-04 — Sneakershyllan: manual admin import (Search Sneakershyllan in Imports) via public Shopify JSON, drafts only, max 10 per run, no cron, no quota usage. Size/condition from variant options; "Very good" → "Excellent".
+
+- 2026-12-27 — Auto-import delar inställningar mellan Stadsmissionen och ReRobe: samma märken, material, färger och maxantal (per butik och körning) i `stadsmissionen_auto_import_configs`. Stadsmissionen körs oförändrat schemalagt måndagar 08:00 svensk tid. ReRobe saknar API-nyckel och får ingen cron: admin startar hämtningen i Imports ("Hämta från båda nu" / "Hämta bara ReRobe"), webbläsaren läser den publika Shopify-datan, `stadsmissionen-auto-import` (`source: "rerobe"`) filtrerar med samma regler och plaggen sparas som drafts via samma väg som manuell ReRobe-import. Inga nya tabeller eller enum-värden; Tradera-kvot, nattlig cron 03:00 UTC och abortgräns <30 orörda.
