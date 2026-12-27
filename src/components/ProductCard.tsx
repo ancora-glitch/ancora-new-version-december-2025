@@ -1,3 +1,4 @@
+import { ProductImage } from "@/components/ProductImage";
 import { useState, useMemo } from "react";
 import { Heart } from "lucide-react";
 import { ProductModal } from "./ProductModal";
@@ -61,8 +62,9 @@ export const ProductCard = ({
       >
         {/* Image Container */}
         <div className="relative aspect-[4/5] overflow-hidden bg-secondary/30">
-          <img
+          <ProductImage
             src={uniqueImages[0] || image}
+            fallbackSources={uniqueImages.slice(1)}
             alt={name}
             loading="lazy"
             width={400}

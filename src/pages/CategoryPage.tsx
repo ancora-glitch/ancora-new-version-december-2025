@@ -1,3 +1,4 @@
+import { ProductImage } from "@/components/ProductImage";
 import { useState, useEffect, useMemo } from "react";
 import { useParams, Navigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -320,8 +321,8 @@ const CategoryPage = () => {
                       aria-label={`View ${product.brand} ${product.name}`}
                     >
                       <div className="relative aspect-[4/5] overflow-hidden bg-secondary/30">
-                        <img
-                          src={product.image}
+                        <ProductImage
+                          src={product.image} fallbackSources={Array.isArray(product.additional_images) ? product.additional_images as string[] : []}
                           alt={product.name}
                           loading="lazy"
                           width={400}

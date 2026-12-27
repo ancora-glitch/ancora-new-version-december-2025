@@ -1,3 +1,4 @@
+import { ProductImage } from "@/components/ProductImage";
 import { useMemo, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
@@ -322,8 +323,9 @@ const ProductDetail = () => {
             <div className="space-y-4">
               {/* Main Image with Carousel */}
               <div className="relative aspect-[4/5] bg-muted rounded-sm overflow-hidden">
-                <img
+                <ProductImage
                   src={allImages[currentImageIndex]}
+                  fallbackSources={allImages.filter((_, index) => index !== currentImageIndex)}
                   alt={`${product.name} - Image ${currentImageIndex + 1}`}
                   loading="lazy"
                   width={800}
@@ -383,7 +385,7 @@ const ProductDetail = () => {
                           : "border-transparent hover:border-muted-foreground/30"
                       }`}
                     >
-                      <img
+                      <ProductImage
                         src={image}
                         alt={`${product.name} thumbnail ${index + 1}`}
                         loading="lazy"

@@ -2961,6 +2961,8 @@ Import: Tradera/eBay drawers + mapping
 
 DB: products.image, products.additional_images
 
+Rendering: product images try other saved product images on load failure, then show a neutral “Image temporarily unavailable” state rather than a broken image icon. Preserve product visibility, editorial fields, gallery navigation and stored URLs. No external calls, schema, enum, cron (03:00 UTC) or quota guard (<30) changes.
+
 F-07 Tradera rate-limit resilience (quota + retry jobs)
 Owner: Edge functions + DB
 

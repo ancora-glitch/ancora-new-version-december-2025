@@ -1,3 +1,4 @@
+import { ProductImage } from "@/components/ProductImage";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DOMPurify from "dompurify";
@@ -59,7 +60,7 @@ const ProductInlineCard = ({ product }: { product: InlineProduct }) => (
     to={`/product/${product.slug}`}
     className="not-prose my-10 flex items-center gap-4 p-3 border border-border rounded-sm bg-card hover:bg-secondary/30 transition-colors group no-underline"
   >
-    <img
+    <ProductImage
       src={product.image}
       alt={product.name}
       loading="lazy"

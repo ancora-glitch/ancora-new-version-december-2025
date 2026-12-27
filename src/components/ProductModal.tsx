@@ -1,3 +1,4 @@
+import { ProductImage } from "@/components/ProductImage";
 import { useState, useRef } from "react";
 import { X, Heart, ChevronLeft, ChevronRight } from "lucide-react";
 import { trackBuyNowClickBeacon } from "@/hooks/useAnalytics";
@@ -107,8 +108,9 @@ export const ProductModal = ({
 
         {/* Image Carousel */}
         <div className="relative w-full aspect-[4/5] bg-muted">
-          <img
+          <ProductImage
             src={images[currentImageIndex]}
+            fallbackSources={images.filter((_, index) => index !== currentImageIndex)}
             alt={`${name} - Image ${currentImageIndex + 1}`}
             loading="lazy"
             width={400}

@@ -1,3 +1,4 @@
+import { ProductImage } from "@/components/ProductImage";
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Header } from "@/components/Header";
@@ -312,8 +313,8 @@ const Shop = () => {
                     >
                       {/* Image Container */}
                       <div className="relative aspect-[4/5] overflow-hidden bg-secondary/30">
-                        <img
-                          src={product.image}
+                        <ProductImage
+                          src={product.image} fallbackSources={Array.isArray(product.additional_images) ? product.additional_images as string[] : []}
                           alt={product.name}
                           loading="lazy"
                           width={400}

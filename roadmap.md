@@ -22,3 +22,6 @@
 - [x] Shared auto-import filters for ReRobe: admin-started run next to the Monday Stadsmissionen schedule; verified in the signed-in admin portal (10 Stadsmissionen + 1 ReRobe drafts).
 - [x] Sneakershyllan auto-import box with its own brands, materials, colors and max count; admin-started, verified in the signed-in admin portal (2 drafts).
 - [x] Limit Sneakershyllan search and auto-import to adult shoes in EU sizes 35–41, excluding child models and selecting eligible variants; 8 Deno tests, 18 frontend tests and deployed function checks passed.
+
+- [x] Handle unavailable product images across storefront views; verified real Remake shop card/detail, alternate-image recovery with simulated responses, gallery navigation and 18 regression tests.
+- [ ] Restore 52 ReDesignedBy product images: blocked by partner image-storage traffic restriction; partner must restore access.
